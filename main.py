@@ -67,13 +67,10 @@ class Stop(Exception):pass
 def q(B,W,K,sd,a,b,pl):
  ND[0]+=1
  if ND[0]>BUD:raise Stop
- st=ev(B,W,K) if sd==0 else -ev(B,W,K)
- if st>=b:return b
- if st>a:a=st
  mv=gen(B,W,K,sd)
  if not mv:return -99999+pl
  cp=[m for m in mv if m[1]]
- if not cp:return st
+ if not cp:return ev(B,W,K) if sd==0 else -ev(B,W,K)
  for p,c in cp:
   B2,W2,K2=apply(B,W,K,sd,p,c)
   s=-q(B2,W2,K2,1-sd,-b,-a,pl+1)
@@ -83,20 +80,26 @@ def q(B,W,K,sd,a,b,pl):
 def srch(B,W,K,sd,d,a,b,pl):
  ND[0]+=1
  if ND[0]>BUD:raise Stop
- k=(B,W,K,sd,d)
- if k in TT:return TT[k]
+ k=(B,W,K,sd);e=TT.get(k);tm=None
+ if e:
+  tm=e[3]
+  if e[0]>=d:
+   if e[1]==0:return e[2]
+   if e[1]==1 and e[2]>a:a=e[2]
+   if e[1]==2 and e[2]<b:b=e[2]
+   if a>=b:return e[2]
  if d<=0:return q(B,W,K,sd,a,b,pl)
  mv=gen(B,W,K,sd)
  if not mv:return -99999+pl
- mv.sort(key=lambda m:-len(m[1]))
- bs=-10**9
+ mv.sort(key=lambda m:(m[0]!=tm,-len(m[1])))
+ a0=a;bs=-10**9;bp=None
  for p,c in mv:
   B2,W2,K2=apply(B,W,K,sd,p,c)
   s=-srch(B2,W2,K2,1-sd,d-1,-b,-a,pl+1)
-  if s>bs:bs=s
+  if s>bs:bs=s;bp=p
   if bs>a:a=bs
   if a>=b:break
- TT[k]=bs
+ TT[k]=(d,0 if a0<bs<b else (1 if bs>=b else 2),bs,bp)
  return bs
 def alg(i):return chr(97+(i%4)*2+(i//4)%2)+str(i//4+1)
 def idx(a):
@@ -117,13 +120,14 @@ def best(pos,legal,maxd=11,budget=30000):
  for d in range(1,maxd+1):
   try:
    bv=-10**9;cm=bm
+   cd.sort(key=lambda p:p!=bm)
    for pa in cd:
     ca=[]
     for a,b in zip(pa,pa[1:]):
      r1,f1=a//4,(a%4)*2+(a//4)%2;r2,f2=b//4,(b%4)*2+(b//4)%2
      if abs(r2-r1)==2:ca.append(sq((r1+r2)//2,(f1+f2)//2))
     B2,W2,K2=apply(B,W,K,sd,pa,tuple(ca))
-    v=-srch(B2,W2,K2,1-sd,d-1,-10**9,10**9,1)
+    v=-srch(B2,W2,K2,1-sd,d-1,-10**9,-bv,1)
     if v>bv:bv=v;cm=pa
    bm=cm
   except Stop:break
